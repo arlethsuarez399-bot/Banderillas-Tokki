@@ -1,0 +1,1342 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TOKKI — Sistema de Pedidos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root {
+  --crimson: #7F1100;
+  --crimson-bright: #FF0000;
+  --crimson-mid: #B31A00;
+  --crimson-deep: #4A0A00;
+  --off-white: #F2F2F2;
+  --white: #FFFFFF;
+  --dark: #1A0500;
+  --grey: #BFBFBF;
+  --grey-light: #E5E5E5;
+  --grey-mid: #D0D0D0;
+  --text: #1A0500;
+  --muted: #8A7070;
+  --success: #1A7A4A;
+  --success-light: #D4F0E4;
+  --warn: #B85C00;
+  --warn-light: #FFF0DC;
+  --tab-h: 50px;
+  --radius: 10px;
+  --font-display: 'Bebas Neue', sans-serif;
+  --font-body: 'Outfit', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font-body);
+  background: var(--off-white);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+/* ===== HEADER ===== */
+.header {
+  background: var(--crimson);
+  color: var(--white);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 2rem; height: 60px;
+  position: sticky; top: 0; z-index: 100;
+  box-shadow: 0 2px 18px rgba(127,17,0,0.45);
+}
+.logo { display: flex; align-items: center; gap: 12px; }
+.logo-icon {
+  width: 38px; height: 38px;
+  background: var(--crimson-bright);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display);
+  font-size: 20px; color: var(--white);
+  box-shadow: 0 0 14px rgba(255,0,0,0.55);
+  animation: pulse-logo 3s ease-in-out infinite;
+}
+@keyframes pulse-logo {
+  0%,100% { box-shadow: 0 0 14px rgba(255,0,0,0.5); }
+  50% { box-shadow: 0 0 28px rgba(255,0,0,0.85); }
+}
+.logo-name { font-family: var(--font-display); font-size: 30px; letter-spacing: 6px; color: var(--white); line-height: 1; }
+.header-clock { font-family: var(--font-mono); font-size: 12px; color: rgba(255,255,255,0.6); letter-spacing: 1px; }
+
+/* ===== TABS ===== */
+.tabs {
+  display: flex; background: var(--crimson-deep);
+  border-bottom: 3px solid var(--crimson-bright);
+  position: sticky; top: 60px; z-index: 99;
+}
+.tab-btn {
+  flex: 1; height: var(--tab-h); border: none; background: transparent;
+  color: rgba(255,255,255,0.45);
+  font-family: var(--font-display); font-size: 15px; font-weight: 400;
+  cursor: pointer; letter-spacing: 2px; text-transform: uppercase;
+  transition: all 0.2s; position: relative;
+}
+.tab-btn.active { color: #FFD0C8; background: rgba(255,0,0,0.1); }
+.tab-btn.active::after {
+  content:''; position: absolute; bottom: -3px; left: 0; right: 0;
+  height: 3px; background: var(--crimson-bright);
+}
+.tab-btn:hover:not(.active) { color: rgba(255,255,255,0.75); background: rgba(255,255,255,0.04); }
+.tab-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--crimson-bright); color: white;
+  font-family: var(--font-mono); font-size: 9px; font-weight: 700;
+  width: 17px; height: 17px; border-radius: 50%;
+  margin-left: 5px; vertical-align: middle;
+  animation: badge-pop 0.3s ease;
+}
+@keyframes badge-pop { 0%{transform:scale(0)}60%{transform:scale(1.3)}100%{transform:scale(1)} }
+
+/* ===== PAGES ===== */
+.page { display: none; padding: 1.5rem 2rem 4rem; }
+.page.active { display: block; }
+
+/* ===== SECTION TITLE ===== */
+.sec-title {
+  font-family: var(--font-display);
+  font-size: 13px; letter-spacing: 5px; text-transform: uppercase;
+  color: var(--crimson); margin-bottom: 1rem;
+  display: flex; align-items: center; gap: 10px;
+}
+.sec-title::after { content:''; flex: 1; height: 1px; background: linear-gradient(to right, rgba(127,17,0,0.3), transparent); }
+
+/* ===== CLIENT PANEL ===== */
+.client-panel {
+  background: var(--white);
+  border: 1.5px solid var(--grey-light);
+  border-radius: var(--radius);
+  padding: 1.2rem 1.5rem;
+  margin-bottom: 1.5rem;
+  display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; align-items: end;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+}
+.form-group { display: flex; flex-direction: column; gap: 4px; }
+.form-label { font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); font-family: var(--font-mono); }
+.form-input, .form-select {
+  height: 40px; border: 1.5px solid var(--grey-light); border-radius: 8px;
+  padding: 0 12px; font-family: var(--font-body); font-size: 13px;
+  color: var(--text); background: var(--white); outline: none;
+  transition: border-color 0.2s;
+}
+.form-input:focus, .form-select:focus { border-color: var(--crimson-bright); }
+
+/* ===== ORDER LAYOUT ===== */
+.order-layout { display: grid; grid-template-columns: 1fr 340px; gap: 1.5rem; align-items: start; }
+
+/* ===== CATEGORY TABS ===== */
+.cat-tabs { display: flex; gap: 8px; margin-bottom: 1rem; flex-wrap: wrap; }
+.cat-btn {
+  padding: 6px 18px; border-radius: 20px; border: 1.5px solid var(--grey-light);
+  background: var(--white); font-family: var(--font-body); font-size: 12px;
+  font-weight: 700; cursor: pointer; color: var(--muted); letter-spacing: 0.5px;
+  transition: all 0.15s;
+}
+.cat-btn.active { background: var(--crimson); color: var(--white); border-color: var(--crimson); }
+.cat-btn:hover:not(.active) { border-color: var(--crimson); color: var(--crimson); }
+
+/* ===== MENU GRID ===== */
+.menu-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.product-card {
+  background: var(--white);
+  border: 1.5px solid var(--grey-light);
+  border-radius: var(--radius);
+  padding: 14px; cursor: pointer;
+  transition: all 0.15s; position: relative; user-select: none;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+}
+.product-card:hover:not(.unavailable) {
+  border-color: var(--crimson-bright); transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(127,17,0,0.13);
+}
+.product-card.unavailable { opacity: 0.45; cursor: not-allowed; background: #F5F0F0; }
+.product-card.unavailable::after {
+  content: 'NO DISPONIBLE'; position: absolute; top: 8px; right: 8px;
+  background: var(--grey); color: white; font-size: 8px; font-weight: 700;
+  font-family: var(--font-mono); letter-spacing: 1px; padding: 3px 7px; border-radius: 4px;
+}
+.product-emoji { font-size: 26px; margin-bottom: 5px; }
+.product-badge {
+  display: inline-block; font-size: 8px; font-weight: 700; letter-spacing: 1.5px;
+  font-family: var(--font-mono); text-transform: uppercase; padding: 2px 7px; border-radius: 4px; margin-bottom: 6px;
+}
+.badge-hot { background: #FFE0DC; color: var(--crimson); }
+.badge-best { background: #FFF5CC; color: #7A5500; }
+.badge-new { background: #D4F0E4; color: var(--success); }
+.badge-veg { background: #E0FFD4; color: #2A6B00; }
+.product-name { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 3px; line-height: 1.3; }
+.product-sub { font-size: 10px; color: var(--muted); margin-bottom: 8px; line-height: 1.4; }
+.product-price { font-size: 14px; font-weight: 800; color: var(--crimson); font-family: var(--font-mono); }
+.product-category { font-size: 9px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--grey); margin-bottom: 4px; font-family: var(--font-mono); }
+
+/* ===== CART ===== */
+.cart-panel {
+  background: var(--white);
+  border: 1.5px solid var(--grey-light);
+  border-radius: var(--radius);
+  position: sticky; top: calc(60px + var(--tab-h) + 1.5rem);
+  box-shadow: 0 4px 18px rgba(0,0,0,0.07);
+}
+.cart-header {
+  background: var(--crimson); color: var(--white);
+  padding: 1rem 1.25rem; border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.cart-title { font-family: var(--font-display); font-size: 18px; letter-spacing: 3px; }
+.cart-count { font-size: 11px; color: rgba(255,255,255,0.65); font-weight: 500; font-family: var(--font-mono); }
+.cart-items { padding: 0.75rem 1.25rem; max-height: 300px; overflow-y: auto; }
+.cart-item { display: flex; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--grey-light); }
+.cart-item:last-child { border-bottom: none; }
+.cart-item-emoji { font-size: 20px; flex-shrink: 0; margin-top: 1px; }
+.cart-item-info { flex: 1; min-width: 0; }
+.cart-item-name { font-size: 12px; font-weight: 700; line-height: 1.3; }
+.cart-item-detail { font-size: 10px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+.cart-item-price { font-size: 12px; font-weight: 700; color: var(--crimson); flex-shrink: 0; font-family: var(--font-mono); }
+.cart-item-remove { background: none; border: none; cursor: pointer; color: var(--grey); font-size: 15px; padding: 0; flex-shrink: 0; }
+.cart-item-remove:hover { color: var(--crimson-bright); }
+.cart-footer { padding: 1rem 1.25rem; border-top: 1.5px solid var(--grey-light); }
+.cart-total-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.cart-total-label { font-size: 10px; color: var(--muted); font-weight: 700; letter-spacing: 2px; text-transform: uppercase; font-family: var(--font-mono); }
+.cart-total-val { font-size: 22px; font-weight: 800; color: var(--text); font-family: var(--font-mono); }
+.wait-box {
+  background: var(--warn-light); border: 1px solid #E8A060;
+  border-radius: 7px; padding: 7px 12px; font-size: 11px;
+  color: var(--warn); font-weight: 600; margin-bottom: 10px; text-align: center;
+  font-family: var(--font-mono);
+}
+.btn-send {
+  width: 100%; height: 46px; background: var(--crimson);
+  color: var(--white); border: none; border-radius: 8px;
+  font-family: var(--font-display); font-size: 17px; font-weight: 400;
+  cursor: pointer; letter-spacing: 3px; text-transform: uppercase;
+  transition: background 0.15s, transform 0.1s;
+}
+.btn-send:hover { background: var(--crimson-bright); transform: scale(1.01); }
+.btn-send:active { transform: scale(0.99); }
+
+/* ===== MODAL ===== */
+.modal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(26,5,0,0.75); z-index: 200;
+  align-items: center; justify-content: center;
+  backdrop-filter: blur(5px);
+}
+.modal-overlay.open { display: flex; animation: overlay-in 0.2s ease; }
+@keyframes overlay-in { from{opacity:0} to{opacity:1} }
+.modal {
+  background: var(--white); border-radius: 14px;
+  width: 540px; max-width: 96vw; max-height: 92vh;
+  overflow-y: auto; padding: 2rem; position: relative;
+  animation: modal-in 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes modal-in { from{transform:translateY(24px) scale(0.97);opacity:0} to{transform:translateY(0) scale(1);opacity:1} }
+.modal-close {
+  position: absolute; top: 1rem; right: 1rem;
+  background: var(--grey-light); border: none;
+  width: 32px; height: 32px; border-radius: 50%; font-size: 16px;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  color: var(--muted); transition: background 0.15s;
+}
+.modal-close:hover { background: var(--crimson); color: white; }
+.modal-top { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 1.4rem; }
+.modal-emoji { font-size: 44px; line-height: 1; }
+.modal-title { font-family: var(--font-display); font-size: 22px; letter-spacing: 1px; margin-bottom: 3px; }
+.modal-desc { font-size: 12px; color: var(--muted); line-height: 1.5; }
+.modal-section { margin-bottom: 1.2rem; }
+.modal-sec-label {
+  font-size: 9px; font-weight: 700; letter-spacing: 2.5px; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 8px; display: flex; align-items: center; gap: 8px;
+  font-family: var(--font-mono);
+}
+.modal-sec-label span { flex:1; height:1px; background:var(--grey-light); }
+
+/* Size buttons */
+.size-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
+.size-btn {
+  border: 1.5px solid var(--grey-light); background: var(--white);
+  border-radius: 8px; padding: 10px 6px; cursor: pointer;
+  text-align: center; transition: all 0.15s;
+}
+.size-btn:hover { border-color: var(--crimson); }
+.size-btn.sel { border-color: var(--crimson); background: #FFF0EE; }
+.size-btn .sl { font-size: 13px; font-weight: 700; display: block; font-family: var(--font-body); }
+.size-btn .sp { font-size: 11px; color: var(--crimson); margin-top: 2px; font-family: var(--font-mono); }
+
+/* Addon buttons */
+.addon-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.addon-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; }
+.addon-btn {
+  border: 1.5px solid var(--grey-light); background: var(--white);
+  border-radius: 8px; padding: 8px 10px; cursor: pointer;
+  font-size: 12px; font-family: var(--font-body); font-weight: 500;
+  display: flex; align-items: center; justify-content: space-between;
+  transition: all 0.15s; gap: 4px;
+}
+.addon-btn:hover { border-color: var(--crimson); }
+.addon-btn.sel { border-color: var(--crimson); background: #FFF0EE; }
+.addon-btn .ap { font-size: 10px; color: var(--crimson); font-weight: 700; flex-shrink: 0; font-family: var(--font-mono); }
+.addon-btn.unavail { opacity: 0.35; cursor: not-allowed; }
+
+/* Qty */
+.qty-row { display: flex; align-items: center; gap: 12px; margin-bottom: 1.2rem; }
+.qty-lbl { font-size: 9px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); font-family: var(--font-mono); }
+.qty-btn {
+  width: 34px; height: 34px; border: 1.5px solid var(--grey-light);
+  background: var(--white); border-radius: 8px; font-size: 18px;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  color: var(--text); transition: background 0.15s;
+}
+.qty-btn:hover { background: var(--grey-light); }
+.qty-val { font-size: 18px; font-weight: 800; min-width: 32px; text-align: center; font-family: var(--font-mono); }
+.modal-total { font-size: 22px; font-weight: 700; color: var(--crimson); margin-bottom: 1.4rem; font-family: var(--font-mono); }
+.btn-add {
+  width: 100%; height: 48px; background: var(--crimson);
+  color: white; border: none; border-radius: 10px;
+  font-family: var(--font-display); font-size: 17px; font-weight: 400;
+  cursor: pointer; transition: background 0.15s; letter-spacing: 2px;
+}
+.btn-add:hover { background: var(--crimson-bright); }
+
+/* ===== KITCHEN ===== */
+.kitchen-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; }
+.ticket {
+  background: var(--white); border: 1.5px solid var(--grey-light);
+  border-radius: var(--radius); overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  animation: ticket-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes ticket-in { from{opacity:0;transform:translateY(16px) scale(0.97)} to{opacity:1;transform:translateY(0) scale(1)} }
+.ticket-header {
+  background: var(--crimson-deep); color: var(--white);
+  padding: 10px 16px; display: flex; align-items: center; justify-content: space-between;
+}
+.ticket-num { font-family: var(--font-display); font-size: 18px; color: #FFD0C8; letter-spacing: 2px; }
+.ticket-meta { font-size: 11px; color: rgba(255,255,255,0.5); font-family: var(--font-mono); }
+.ticket-body { padding: 12px 16px; }
+.ticket-client { font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+.ticket-item { display: flex; justify-content: space-between; font-size: 12px; padding: 4px 0; border-bottom: 1px dashed var(--grey-light); }
+.ticket-item:last-of-type { border-bottom: none; }
+.ticket-item-extra { font-size: 10px; color: var(--muted); margin-top: 1px; font-style: italic; }
+.ticket-total { display: flex; justify-content: space-between; font-size: 15px; font-weight: 800; padding-top: 10px; margin-top: 6px; border-top: 2px solid var(--grey-light); font-family: var(--font-mono); }
+.ticket-footer { padding: 10px 16px; border-top: 1px solid var(--grey-light); display: flex; gap: 8px; }
+.btn-served {
+  flex: 1; height: 38px; background: var(--success);
+  color: white; border: none; border-radius: 8px;
+  font-family: var(--font-display); font-size: 14px; font-weight: 400;
+  cursor: pointer; letter-spacing: 2px; text-transform: uppercase;
+  transition: background 0.15s;
+}
+.btn-served:hover { background: #135836; }
+.btn-cancel-ticket {
+  height: 38px; width: 42px; background: #FFF0EE;
+  color: var(--crimson); border: 1.5px solid #FFCCCC; border-radius: 8px;
+  font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
+}
+.btn-cancel-ticket:hover { background: var(--crimson); color: white; border-color: var(--crimson); }
+
+/* ===== TICKET ANIMATIONS ===== */
+@keyframes served-anim {
+  0%   { transform: scale(1); box-shadow: 0 0 0 0 rgba(26,122,74,0.6); background: white; }
+  20%  { transform: scale(1.04); box-shadow: 0 0 0 14px rgba(26,122,74,0); background: #E6FAF0; }
+  60%  { transform: scale(1); opacity: 1; }
+  100% { transform: scale(0.95) translateY(-10px); opacity: 0; max-height: 0; margin: 0; padding: 0; overflow: hidden; }
+}
+@keyframes cancelled-anim {
+  0%   { transform: scale(1); background: white; }
+  10%  { transform: scale(1.02); background: #FFF0EE; box-shadow: 0 0 0 14px rgba(255,0,0,0); }
+  30%  { transform: translateX(-8px) rotate(-1.5deg); }
+  50%  { transform: translateX(8px) rotate(1.5deg); }
+  70%  { transform: translateX(-4px) rotate(-0.5deg); }
+  85%  { transform: translateX(0); opacity: 0.6; }
+  100% { transform: scale(0.9); opacity: 0; max-height: 0; margin: 0; padding: 0; overflow: hidden; }
+}
+.ticket.animating-served { animation: served-anim 0.9s ease forwards; pointer-events: none; }
+.ticket.animating-cancelled { animation: cancelled-anim 0.8s ease forwards; pointer-events: none; }
+
+/* ===== TOAST ===== */
+.toast {
+  position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%) translateY(20px);
+  background: var(--dark); color: white; padding: 12px 22px; border-radius: 30px;
+  font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none;
+  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); z-index: 999;
+  font-family: var(--font-body); display: flex; align-items: center; gap: 8px;
+  white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.success-toast { background: var(--success); }
+.toast.error-toast { background: var(--crimson-bright); }
+
+/* ===== CAJA ===== */
+.caja-stats { display: grid; grid-template-columns: repeat(5,1fr); gap: 1rem; margin-bottom: 1.5rem; }
+.stat-card {
+  background: var(--white); border: 1.5px solid var(--grey-light);
+  border-radius: var(--radius); padding: 1.1rem 1.2rem;
+  box-shadow: 0 1px 6px rgba(0,0,0,0.04);
+}
+.stat-card.highlight { background: var(--crimson); border-color: var(--crimson); }
+.stat-card.highlight .stat-label { color: rgba(255,255,255,0.65); }
+.stat-card.highlight .stat-val { color: var(--white); }
+.stat-card.danger { background: #FFF0EE; border-color: #FFCCCC; }
+.stat-card.danger .stat-label { color: var(--crimson); }
+.stat-card.danger .stat-val { color: var(--crimson-bright); }
+.stat-label { font-size: 9px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; font-family: var(--font-mono); }
+.stat-val { font-size: 22px; font-weight: 700; font-family: var(--font-mono); color: var(--text); }
+.caja-wrap { background: var(--white); border: 1.5px solid var(--grey-light); border-radius: var(--radius); overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+.caja-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.caja-table th {
+  background: var(--crimson-deep); color: #FFD0C8; font-size: 9px;
+  letter-spacing: 2px; text-transform: uppercase; padding: 10px 14px;
+  text-align: left; font-weight: 700; font-family: var(--font-mono);
+}
+.caja-table td { padding: 9px 14px; border-bottom: 1px solid var(--grey-light); color: var(--text); }
+.caja-table tr:last-child td { border-bottom: none; }
+.caja-table tr:hover td { background: #FFF8F7; }
+.badge-ok { background: var(--success-light); color: var(--success); font-size: 9px; font-weight: 700; padding: 2px 8px; border-radius: 4px; letter-spacing: 1px; font-family: var(--font-mono); }
+.badge-cancelled-row { background: #FFF0EE; color: var(--crimson); font-size: 9px; font-weight: 700; padding: 2px 8px; border-radius: 4px; letter-spacing: 1px; font-family: var(--font-mono); }
+.caja-actions { display: flex; gap: 1rem; margin-top: 1.5rem; flex-wrap: wrap; }
+.btn-excel {
+  height: 44px; padding: 0 1.5rem; background: var(--success);
+  color: white; border: none; border-radius: 8px;
+  font-family: var(--font-display); font-size: 15px; font-weight: 400;
+  cursor: pointer; display: flex; align-items: center; gap: 8px; transition: background 0.15s;
+  letter-spacing: 1px;
+}
+.btn-excel:hover { background: #135836; }
+.btn-reset {
+  height: 44px; padding: 0 1.5rem; background: #FFF0EE;
+  color: var(--crimson); border: 1.5px solid #FFCCCC;
+  border-radius: 8px; font-family: var(--font-display);
+  font-size: 15px; font-weight: 400; letter-spacing: 1px;
+  cursor: pointer; transition: all 0.15s;
+}
+.btn-reset:hover { background: var(--crimson); color: white; border-color: var(--crimson); }
+
+/* ===== INVENTARIO ===== */
+.inv-section-title {
+  font-family: var(--font-display); font-size: 13px; letter-spacing: 4px;
+  text-transform: uppercase; color: var(--crimson); margin-bottom: 0.5rem;
+  margin-top: 1.5rem; display: flex; align-items: center; gap: 10px;
+}
+.inv-section-title:first-of-type { margin-top: 0; }
+.inv-section-title::after { content:''; flex:1; height:1px; background: linear-gradient(to right, rgba(127,17,0,0.25), transparent); }
+.inv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; margin-bottom: 0.5rem; }
+.inv-item {
+  background: var(--white); border: 1.5px solid var(--grey-light);
+  border-radius: 8px; padding: 9px 12px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.inv-item.off { background: #F8F4F4; border-color: #EDD; }
+.inv-item-name { font-size: 12px; font-weight: 600; font-family: var(--font-body); flex: 1; min-width: 0; }
+.inv-item-price { font-size: 10px; color: var(--muted); font-family: var(--font-mono); margin-right: 6px; }
+.inv-toggle {
+  width: 38px; height: 22px; background: var(--success);
+  border-radius: 11px; border: none; cursor: pointer;
+  position: relative; transition: background 0.2s; flex-shrink: 0;
+}
+.inv-toggle::after {
+  content: ''; position: absolute; top: 3px; left: 3px;
+  width: 16px; height: 16px; background: white; border-radius: 50%;
+  transition: left 0.2s; box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+}
+.inv-toggle.off { background: var(--grey); }
+.inv-toggle.off::after { left: 19px; }
+
+/* ===== EMPTY STATE ===== */
+.empty-state { text-align: center; padding: 3rem; color: var(--muted); }
+.empty-state .big { font-size: 44px; margin-bottom: 10px; }
+.empty-state p { font-size: 14px; font-weight: 600; font-family: var(--font-body); }
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--grey-mid); border-radius: 10px; }
+
+@media (max-width: 960px) {
+  .order-layout { grid-template-columns: 1fr; }
+  .menu-grid { grid-template-columns: repeat(2,1fr); }
+  .caja-stats { grid-template-columns: repeat(2,1fr); }
+  .client-panel { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    <div class="logo-icon">토</div>
+    <div class="logo-name">TOKKI</div>
+  </div>
+  <div class="header-clock" id="clock"></div>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="showPage('menu')">🍢 Pedido</button>
+  <button class="tab-btn" onclick="showPage('cocina')">🔥 Cocina <span class="tab-badge" id="badge-cocina">0</span></button>
+  <button class="tab-btn" onclick="showPage('caja')">💰 Caja</button>
+  <button class="tab-btn" onclick="showPage('inventario')">📦 Inventario</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ===== MENÚ ===== -->
+<div class="page active" id="page-menu">
+  <div class="order-layout">
+    <div>
+      <div class="client-panel">
+        <div class="form-group">
+          <label class="form-label">Mesa</label>
+          <select class="form-select" id="mesa">
+            <option value="">— Seleccionar —</option>
+            <option>Mesa 1</option><option>Mesa 2</option><option>Mesa 3</option>
+            <option>Mesa 4</option><option>Mesa 5</option><option>Mesa 6</option>
+            <option>Mesa 7</option><option>Mesa 8</option><option>Para llevar</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nombre cliente</label>
+          <input class="form-input" id="cliente" placeholder="Nombre..." type="text">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Notas especiales</label>
+          <input class="form-input" id="notas" placeholder="Alergias, preferencias..." type="text">
+        </div>
+      </div>
+      <div class="cat-tabs" id="cat-tabs"></div>
+      <div class="sec-title" id="menu-cat-label">Todos</div>
+      <div class="menu-grid" id="menu-grid"></div>
+    </div>
+    <div class="cart-panel">
+      <div class="cart-header">
+        <span class="cart-title">PEDIDO</span>
+        <span class="cart-count" id="cart-count">0 items</span>
+      </div>
+      <div class="cart-items" id="cart-items">
+        <div class="empty-state"><div class="big">🥢</div><p>Agrega productos</p></div>
+      </div>
+      <div class="cart-footer">
+        <div class="cart-total-row">
+          <span class="cart-total-label">Total</span>
+          <span class="cart-total-val" id="cart-total">$0.00</span>
+        </div>
+        <div class="wait-box" id="wait-box">⏱ Tiempo estimado: — min</div>
+        <button class="btn-send" onclick="enviarPedido()">▶ Enviar a Cocina</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== COCINA ===== -->
+<div class="page" id="page-cocina">
+  <div class="sec-title">Pedidos en cocina</div>
+  <div class="kitchen-grid" id="kitchen-grid">
+    <div class="empty-state"><div class="big">🍳</div><p>Sin pedidos pendientes</p></div>
+  </div>
+</div>
+
+<!-- ===== CAJA ===== -->
+<div class="page" id="page-caja">
+  <div class="sec-title">Corte de Caja</div>
+  <div class="caja-stats" id="caja-stats"></div>
+  <div class="caja-wrap">
+    <table class="caja-table">
+      <thead>
+        <tr><th>#</th><th>Fecha</th><th>Hora</th><th>Mesa</th><th>Cliente</th><th>Productos</th><th>Total</th><th>Pérdida</th><th>Estado</th></tr>
+      </thead>
+      <tbody id="caja-tbody"></tbody>
+    </table>
+  </div>
+  <div class="caja-actions">
+    <button class="btn-excel" onclick="exportarExcel()">📥 Descargar Excel</button>
+    <button class="btn-reset" onclick="resetDia()">🗑 Reinicio de Día</button>
+  </div>
+</div>
+
+<!-- ===== INVENTARIO ===== -->
+<div class="page" id="page-inventario">
+  <p style="font-size:12px;color:var(--muted);margin-bottom:1rem;">Desactiva para marcar como "No disponible" en el menú.</p>
+  <div id="inv-container"></div>
+</div>
+
+<!-- ===== MODAL ===== -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-top">
+      <div class="modal-emoji" id="modal-emoji"></div>
+      <div>
+        <div class="modal-title" id="modal-title"></div>
+        <div class="modal-desc" id="modal-desc"></div>
+      </div>
+    </div>
+    <div id="modal-body"></div>
+    <div class="qty-row">
+      <span class="qty-lbl">Cantidad</span>
+      <button class="qty-btn" onclick="changeQty(-1)">−</button>
+      <span class="qty-val" id="modal-qty">1</span>
+      <button class="qty-btn" onclick="changeQty(1)">+</button>
+    </div>
+    <div class="modal-total" id="modal-total">Total: $0.00</div>
+    <button class="btn-add" onclick="addToCart()">Agregar al pedido</button>
+  </div>
+</div>
+
+<script>
+// ====================== DATA ======================
+
+const CATEGORIES = ['Todos','Banderillas','Bebidas','Ramen'];
+
+// Banderillas: el producto base es el tipo, el empanizado y relleno se eligen en modal
+const BAND_RELLENOS = [
+  { id:'r-sal', name:'Solo Salchicha',  emoji:'🌭' },
+  { id:'r-que', name:'Solo Queso',      emoji:'🧀' },
+  { id:'r-mix', name:'Mixta (Salchicha + Queso)', emoji:'🍢' },
+];
+const BAND_EMPANIZADOS = [
+  { id:'e-pan', name:'Panko',           price:55 },
+  { id:'e-fla', name:'Cheetos Flamin Hot', price:65 },
+  { id:'e-pap', name:'Papa',            price:60 },
+  { id:'e-ram', name:'Ramen',           price:62 },
+];
+
+// Recargo mixta (precio + 10 sobre el empanizado base)
+const MIXTA_EXTRA = 10;
+
+const ADEREZOS = [
+  { id:'ad1',  name:'Mayonesa Coreana', price:10 },
+  { id:'ad2',  name:'Gochujang Mayo',   price:12 },
+  { id:'ad3',  name:'Sriracha Limón',   price:10 },
+  { id:'ad4',  name:'Cheese Sauce',     price:15 },
+  { id:'ad5',  name:'Salsa Soya-Miel',  price:10 },
+  { id:'ad6',  name:'Teriyaki Seoul',   price:12 },
+  { id:'ad7',  name:'BBQ Coreano',      price:12 },
+  { id:'ad8',  name:'Ranch',            price:10 },
+  { id:'ad9',  name:'Chipotle',         price:10 },
+  { id:'ad10', name:'BBQ Ahumado',      price:12 },
+  { id:'ad11', name:'Buffalo',          price:12 },
+  { id:'ad12', name:'Mango Habanero',   price:14 },
+  { id:'ad13', name:'Lemon Pepper',     price:10 },
+];
+
+const REFRESCOS_SIZES = [
+  { id:'ch', label:'Chico',   add:0  },
+  { id:'md', label:'Mediano', add:8  },
+  { id:'gr', label:'Grande',  add:15 },
+];
+const REFRESCOS = [
+  { id:'rf1',  name:'Coca-Cola',       price:22 },
+  { id:'rf2',  name:'Sprite',          price:22 },
+  { id:'rf3',  name:'Fanta Naranja',   price:22 },
+  { id:'rf4',  name:'Agua Mineral',    price:18 },
+  { id:'rf5',  name:'Agua Natural',    price:15 },
+  { id:'rf6',  name:'Jugo de Naranja', price:25 },
+  { id:'rf7',  name:'Horchata',        price:28 },
+];
+
+const PRODUCTS = [
+  // Banderillas — tipo virtual, el modal las configura
+  { id:100, cat:'Banderillas', name:'Banderilla',    emoji:'🍢', desc:'Elige relleno, empanizado y aderezos a tu gusto', price:55, badge:'best', type:'banderilla' },
+
+  // Bebidas
+  { id:13, cat:'Bebidas', name:'Limonada Clásica',    emoji:'🍋', desc:'Limonada fresca natural con menta y hielo',               price:35, badge:'',    hasSizes:true,  type:'bebida' },
+  { id:14, cat:'Bebidas', name:'Limonada Fresa',       emoji:'🍓', desc:'Limonada con fresas naturales y bordes de azúcar',       price:40, badge:'best', hasSizes:true,  type:'bebida' },
+  { id:15, cat:'Bebidas', name:'Boba Té Matcha',       emoji:'🧋', desc:'Bubble tea de matcha con tapioca de fresa',              price:58, badge:'new',  hasSizes:true,  type:'bebida' },
+  { id:16, cat:'Bebidas', name:'Boba Taro Ube',        emoji:'🫧', desc:'Bubble tea de taro morado con tapioca de miel',          price:60, badge:'new',  hasSizes:true,  type:'bebida' },
+  { id:17, cat:'Bebidas', name:'Frappe Chocolate',     emoji:'☕', desc:'Frappé cremoso de chocolate con crema batida',           price:52, badge:'',    hasSizes:true,  type:'bebida' },
+  { id:18, cat:'Bebidas', name:'Frappe Oreo',          emoji:'🍫', desc:'Frappé con Oreo triturada y crema de vainilla',          price:55, badge:'best', hasSizes:true,  type:'bebida' },
+  { id:30, cat:'Bebidas', name:'Refresco',             emoji:'🥤', desc:'Elige tu refresco favorito con el tamaño que prefieras', price:22, badge:'',    hasSizes:true,  type:'refresco' },
+
+  // Ramen
+  { id:19, cat:'Ramen', name:'Tonkotsu Coreano',   emoji:'🍲', desc:'Caldo cremoso de cerdo, chashu, huevo marinado y cebollín', price:65, badge:'best', hasSizes:true, type:'ramen', hasExtras:true },
+  { id:20, cat:'Ramen', name:'Spicy Gochujang',    emoji:'🌶️', desc:'Caldo gochujang picante con tofu, hongos shiitake y fideos', price:68, badge:'hot', hasSizes:true, type:'ramen', hasExtras:true },
+  { id:21, cat:'Ramen', name:'Miso Shoyu',         emoji:'🫙', desc:'Base de miso y soya con bambú, nori y huevo onsen',        price:65, badge:'',    hasSizes:true, type:'ramen', hasExtras:true },
+  { id:22, cat:'Ramen', name:'Kimchi Jjigae',      emoji:'🥘', desc:'Ramen estilo kimchi jjigae con cerdo y queso fundido',     price:72, badge:'hot', hasSizes:true, type:'ramen', hasExtras:true },
+  { id:23, cat:'Ramen', name:'Mariscos Haemul',    emoji:'🦐', desc:'Caldo de mariscos con camarones, mejillones y pulpo',     price:80, badge:'new', hasSizes:true, type:'ramen', hasExtras:true },
+];
+
+const SIZES_BEBIDA = [
+  { id:'ch', label:'Chico',   add:0  },
+  { id:'md', label:'Mediano', add:12 },
+  { id:'gr', label:'Grande',  add:20 },
+];
+const SIZES_RAMEN = [
+  { id:'ch', label:'Chico',   pct:0    },
+  { id:'md', label:'Mediano', pct:0.08 },
+  { id:'gr', label:'Grande',  pct:0.16 },
+];
+
+const RAMEN_EXTRAS = [
+  { id:'e1', name:'Huevo extra',    price:12 },
+  { id:'e2', name:'Chashu cerdo',   price:18 },
+  { id:'e3', name:'Tofu extra',     price:12 },
+  { id:'e4', name:'Bambú extra',    price:10 },
+  { id:'e5', name:'Nori (3 pzas)',  price:8  },
+  { id:'e6', name:'Maíz dulce',     price:8  },
+  { id:'e7', name:'Queso fundido',  price:15 },
+  { id:'e8', name:'Fideos extra',   price:12 },
+];
+
+const EXTRA_MARGIN = 0.07; // 7% ganancia sobre extras
+
+// ====================== STATE ======================
+let inventory = {};     // productId -> true/false
+let invAderezos = {};   // aderezoId -> true/false
+let invRefrescos = {};  // refrescoId -> true/false
+
+let cart    = [];
+let orders  = [];
+let orderCounter = 1;
+let activeCategory = 'Todos';
+
+// Modal state
+let currentProduct  = null;
+let selRelleno      = null;   // banderilla
+let selEmpanizado   = null;   // banderilla
+let selAderezos     = [];     // banderilla / ramen
+let selExtras       = [];     // ramen
+let selBebidaSize   = 'ch';   // bebidas
+let selRefrescoId   = null;   // refresco
+let selRefrescoSize = 'ch';
+let selRamenSize    = 'ch';
+let modalQty        = 1;
+
+// Init inventories
+PRODUCTS.forEach(p => inventory[p.id] = true);
+ADEREZOS.forEach(a => invAderezos[a.id] = true);
+REFRESCOS.forEach(r => invRefrescos[r.id] = true);
+
+// ====================== UTILS ======================
+function fmt(n) {
+  const v = typeof n === 'number' ? n : parseFloat(n) || 0;
+  return '$' + v.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+}
+function withMargin(base, extras) {
+  // extras: array of raw prices, each gets +7%
+  const extraTotal = extras.reduce((s,p)=> s + p*(1+EXTRA_MARGIN), 0);
+  return base + extraTotal;
+}
+function todayStr() {
+  return new Date().toLocaleDateString('es-MX',{day:'2-digit',month:'2-digit',year:'numeric'});
+}
+function nowStr() {
+  return new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});
+}
+function clock() {
+  document.getElementById('clock').textContent =
+    new Date().toLocaleString('es-MX',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+}
+setInterval(clock, 1000); clock();
+
+function showToast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (type ? ' '+type+'-toast' : '');
+  clearTimeout(t._tid);
+  t._tid = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ====================== PRICE CALC ======================
+function calcBanderillaBase() {
+  if (!selEmpanizado) return 0;
+  const emp = BAND_EMPANIZADOS.find(e=>e.id===selEmpanizado);
+  let base = emp.price;
+  if (selRelleno === 'r-mix') base += MIXTA_EXTRA;
+  return base;
+}
+
+function calcModalTotal() {
+  if (!currentProduct) return 0;
+  let base = 0;
+  const extraPrices = [];
+
+  if (currentProduct.type === 'banderilla') {
+    base = calcBanderillaBase();
+    selAderezos.forEach(id => {
+      const a = ADEREZOS.find(x=>x.id===id);
+      if (a && a.price > 0) extraPrices.push(a.price);
+    });
+
+  } else if (currentProduct.type === 'bebida') {
+    const sz = SIZES_BEBIDA.find(s=>s.id===selBebidaSize);
+    base = currentProduct.price;
+    if (sz.add > 0) extraPrices.push(sz.add);
+
+  } else if (currentProduct.type === 'refresco') {
+    const rf = REFRESCOS.find(r=>r.id===selRefrescoId);
+    const sz = REFRESCOS_SIZES.find(s=>s.id===selRefrescoSize);
+    base = rf ? rf.price : currentProduct.price;
+    if (sz && sz.add > 0) extraPrices.push(sz.add);
+
+  } else if (currentProduct.type === 'ramen') {
+    const sz = SIZES_RAMEN.find(s=>s.id===selRamenSize);
+    base = currentProduct.price;
+    if (sz && sz.pct > 0) extraPrices.push(currentProduct.price * sz.pct);
+    selAderezos.forEach(id => {
+      const a = ADEREZOS.find(x=>x.id===id);
+      if (a && a.price > 0) extraPrices.push(a.price);
+    });
+    selExtras.forEach(id => {
+      const e = RAMEN_EXTRAS.find(x=>x.id===id);
+      if (e) extraPrices.push(e.price);
+    });
+  }
+
+  return withMargin(base, extraPrices) * modalQty;
+}
+
+// ====================== RENDER MENU ======================
+function renderCatTabs() {
+  document.getElementById('cat-tabs').innerHTML = CATEGORIES.map(c => {
+    const ico = c==='Todos'?'🍽':c==='Banderillas'?'🍢':c==='Bebidas'?'🧋':'🍜';
+    return `<button class="cat-btn ${c===activeCategory?'active':''}" onclick="setCategory('${c}')">${ico} ${c}</button>`;
+  }).join('');
+}
+
+function setCategory(cat) {
+  activeCategory = cat;
+  renderCatTabs();
+  document.getElementById('menu-cat-label').textContent = cat;
+  renderMenu();
+}
+
+function renderMenu() {
+  const products = activeCategory==='Todos' ? PRODUCTS : PRODUCTS.filter(p=>p.cat===activeCategory);
+  document.getElementById('menu-grid').innerHTML = products.map(p => {
+    const avail = inventory[p.id];
+    const badgeMap = {hot:'🌶 Picante',best:'⭐ Popular',new:'✨ Nuevo',veg:'🌱 Vegano'};
+    const badgeHTML = p.badge ? `<span class="product-badge badge-${p.badge}">${badgeMap[p.badge]||p.badge}</span>` : '';
+    const priceLabel = p.type==='banderilla' ? `Desde ${fmt(55)}` : `${fmt(p.price)}${p.hasSizes?' +':''}`;
+    return `<div class="product-card ${avail?'':'unavailable'}" ${avail?`onclick="openModal(${p.id})"`:'style="pointer-events:none"'}>
+      <div class="product-category">${p.cat}</div>
+      ${badgeHTML}
+      <div class="product-emoji">${p.emoji}</div>
+      <div class="product-name">${p.name}</div>
+      <div class="product-sub">${p.desc}</div>
+      <div class="product-price">${priceLabel}</div>
+    </div>`;
+  }).join('');
+}
+
+// ====================== MODAL ======================
+function openModal(id) {
+  currentProduct = PRODUCTS.find(p=>p.id===id);
+  selRelleno = null; selEmpanizado = null; selAderezos = []; selExtras = [];
+  selBebidaSize = 'ch'; selRefrescoId = null; selRefrescoSize = 'ch'; selRamenSize = 'ch';
+  modalQty = 1;
+
+  document.getElementById('modal-emoji').textContent = currentProduct.emoji;
+  document.getElementById('modal-title').textContent = currentProduct.name;
+  document.getElementById('modal-desc').textContent  = currentProduct.desc;
+  document.getElementById('modal-qty').textContent   = 1;
+
+  let html = '';
+
+  if (currentProduct.type === 'banderilla') {
+    html += buildSection('Relleno', buildBtnGroup('relleno', BAND_RELLENOS.map(r => ({id:r.id,label:r.emoji+' '+r.name,price:null,state:'relleno'})), 'addon-grid'));
+    html += buildSection('Empanizado', buildBtnGroup('empanizado', BAND_EMPANIZADOS.map(e => ({id:e.id,label:e.name,price:fmt(e.price),state:'empanizado'})), 'addon-grid'));
+    html += buildSection('Aderezos (opcional)', buildAderezoGrid());
+
+  } else if (currentProduct.type === 'bebida') {
+    html += buildSection('Tamaño', buildSizeGrid('bebida'));
+
+  } else if (currentProduct.type === 'refresco') {
+    html += buildSection('Elige tu refresco', buildRefrescoGrid());
+    html += buildSection('Tamaño', buildSizeGrid('refresco'));
+
+  } else if (currentProduct.type === 'ramen') {
+    html += buildSection('Tamaño', buildSizeGrid('ramen'));
+    html += buildSection('Aderezos (opcional)', buildAderezoGrid());
+    if (currentProduct.hasExtras) html += buildSection('Ingredientes extra', buildExtrasGrid());
+  }
+
+  document.getElementById('modal-body').innerHTML = html;
+  updateModalTotal();
+  document.getElementById('modal').classList.add('open');
+}
+
+function buildSection(label, inner) {
+  return `<div class="modal-section">
+    <div class="modal-sec-label">${label} <span></span></div>
+    ${inner}
+  </div>`;
+}
+
+function buildBtnGroup(type, items, gridClass='addon-grid') {
+  return `<div class="${gridClass}">${items.map(it =>
+    `<div class="addon-btn" id="btn-${type}-${it.id}" onclick="selectSingle('${type}','${it.id}')">
+      <span>${it.label}</span>
+      ${it.price ? `<span class="ap">${it.price}</span>` : ''}
+    </div>`
+  ).join('')}</div>`;
+}
+
+function buildSizeGrid(mode) {
+  let sizes = mode==='bebida' ? SIZES_BEBIDA : mode==='refresco' ? REFRESCOS_SIZES : SIZES_RAMEN;
+  return `<div class="size-grid">${sizes.map(s => {
+    let priceLabel = '';
+    if (mode === 'bebida') {
+      priceLabel = s.add===0 ? fmt(currentProduct.price) : `+${fmt(s.add*(1+EXTRA_MARGIN))}`;
+    } else if (mode === 'refresco') {
+      priceLabel = s.add===0 ? '—' : `+${fmt(s.add*(1+EXTRA_MARGIN))}`;
+    } else {
+      priceLabel = s.pct===0 ? fmt(currentProduct.price) : `+${(s.pct*100).toFixed(0)}%`;
+    }
+    return `<div class="size-btn ${s.id==='ch'?'sel':''}" id="sz-${mode}-${s.id}" onclick="selectSize('${mode}','${s.id}')">
+      <span class="sl">${s.label}</span>
+      <span class="sp">${priceLabel}</span>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function buildRefrescoGrid() {
+  return `<div class="addon-grid">${REFRESCOS.map(r => {
+    const avail = invRefrescos[r.id];
+    return `<div class="addon-btn ${avail?'':'unavail'}" id="btn-refresco-${r.id}" onclick="${avail?`selectRefresco('${r.id}')`:''}"}>
+      <span>${r.name}</span><span class="ap">${fmt(r.price)}</span>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function buildAderezoGrid() {
+  return `<div class="addon-grid">${ADEREZOS.map(a => {
+    const avail = invAderezos[a.id];
+    return `<div class="addon-btn ${avail?'':'unavail'}" id="btn-adz-${a.id}" onclick="${avail?`toggleAderezo('${a.id}')`:''}"}>
+      <span>${a.name}</span>
+      <span class="ap">${a.price>0 ? '+'+fmt(a.price*(1+EXTRA_MARGIN)) : 'Gratis'}</span>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function buildExtrasGrid() {
+  return `<div class="addon-grid">${RAMEN_EXTRAS.map(e =>
+    `<div class="addon-btn" id="btn-ext-${e.id}" onclick="toggleExtra('${e.id}')">
+      <span>${e.name}</span><span class="ap">+${fmt(e.price*(1+EXTRA_MARGIN))}</span>
+    </div>`
+  ).join('')}</div>`;
+}
+
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+
+function selectSingle(type, id) {
+  if (type === 'relleno') {
+    selRelleno = id;
+    document.querySelectorAll('[id^="btn-relleno-"]').forEach(el => el.classList.remove('sel'));
+  } else if (type === 'empanizado') {
+    selEmpanizado = id;
+    document.querySelectorAll('[id^="btn-empanizado-"]').forEach(el => el.classList.remove('sel'));
+  }
+  const el = document.getElementById(`btn-${type}-${id}`);
+  if (el) el.classList.add('sel');
+  updateModalTotal();
+}
+
+function selectSize(mode, id) {
+  document.querySelectorAll(`[id^="sz-${mode}-"]`).forEach(el => el.classList.remove('sel'));
+  const el = document.getElementById(`sz-${mode}-${id}`);
+  if (el) el.classList.add('sel');
+  if (mode === 'bebida') selBebidaSize = id;
+  else if (mode === 'refresco') selRefrescoSize = id;
+  else selRamenSize = id;
+  updateModalTotal();
+}
+
+function selectRefresco(id) {
+  selRefrescoId = id;
+  document.querySelectorAll('[id^="btn-refresco-"]').forEach(el => el.classList.remove('sel'));
+  const el = document.getElementById('btn-refresco-'+id);
+  if (el) el.classList.add('sel');
+  updateModalTotal();
+}
+
+function toggleAderezo(id) {
+  const el = document.getElementById('btn-adz-'+id);
+  const idx = selAderezos.indexOf(id);
+  if (idx > -1) { selAderezos.splice(idx,1); if(el) el.classList.remove('sel'); }
+  else { selAderezos.push(id); if(el) el.classList.add('sel'); }
+  updateModalTotal();
+}
+
+function toggleExtra(id) {
+  const el = document.getElementById('btn-ext-'+id);
+  const idx = selExtras.indexOf(id);
+  if (idx > -1) { selExtras.splice(idx,1); if(el) el.classList.remove('sel'); }
+  else { selExtras.push(id); if(el) el.classList.add('sel'); }
+  updateModalTotal();
+}
+
+function changeQty(d) {
+  modalQty = Math.max(1, modalQty+d);
+  document.getElementById('modal-qty').textContent = modalQty;
+  updateModalTotal();
+}
+
+function updateModalTotal() {
+  document.getElementById('modal-total').textContent = 'Total: ' + fmt(calcModalTotal());
+}
+
+function addToCart() {
+  // Validations
+  if (currentProduct.type === 'banderilla') {
+    if (!selRelleno)     { showToast('⚠ Elige el relleno', 'error'); return; }
+    if (!selEmpanizado)  { showToast('⚠ Elige el empanizado', 'error'); return; }
+  }
+  if (currentProduct.type === 'refresco' && !selRefrescoId) {
+    showToast('⚠ Elige tu refresco', 'error'); return;
+  }
+
+  const unitPrice = calcModalTotal() / modalQty;
+
+  // Build readable label
+  let label = currentProduct.name;
+  let detailParts = [];
+
+  if (currentProduct.type === 'banderilla') {
+    const rel = BAND_RELLENOS.find(r=>r.id===selRelleno);
+    const emp = BAND_EMPANIZADOS.find(e=>e.id===selEmpanizado);
+    label = `${rel.emoji} Banderilla ${rel.name}`;
+    detailParts.push(emp.name);
+    selAderezos.forEach(id => { const a=ADEREZOS.find(x=>x.id===id); if(a) detailParts.push(a.name); });
+
+  } else if (currentProduct.type === 'bebida') {
+    const sz = SIZES_BEBIDA.find(s=>s.id===selBebidaSize);
+    detailParts.push(sz.label);
+
+  } else if (currentProduct.type === 'refresco') {
+    const rf = REFRESCOS.find(r=>r.id===selRefrescoId);
+    const sz = REFRESCOS_SIZES.find(s=>s.id===selRefrescoSize);
+    label = `🥤 ${rf.name}`;
+    detailParts.push(sz.label);
+
+  } else if (currentProduct.type === 'ramen') {
+    const sz = SIZES_RAMEN.find(s=>s.id===selRamenSize);
+    detailParts.push(sz.label);
+    selAderezos.forEach(id => { const a=ADEREZOS.find(x=>x.id===id); if(a) detailParts.push(a.name); });
+    selExtras.forEach(id => { const e=RAMEN_EXTRAS.find(x=>x.id===id); if(e) detailParts.push(e.name); });
+  }
+
+  cart.push({
+    id: Date.now(),
+    product: currentProduct,
+    label, detail: detailParts.join(' · '),
+    qty: modalQty, unitPrice,
+    // raw data for exports
+    relleno: selRelleno, empanizado: selEmpanizado,
+    aderezos: [...selAderezos], extras: [...selExtras],
+    bebidaSize: selBebidaSize, refrescoId: selRefrescoId, refrescoSize: selRefrescoSize, ramenSize: selRamenSize,
+  });
+
+  closeModal(); renderCart();
+  showToast(`${currentProduct.emoji} Agregado al pedido`, 'success');
+}
+
+// ====================== CART ======================
+function renderCart() {
+  const container = document.getElementById('cart-items');
+  const countEl   = document.getElementById('cart-count');
+  const totalEl   = document.getElementById('cart-total');
+  const waitEl    = document.getElementById('wait-box');
+
+  if (!cart.length) {
+    container.innerHTML = '<div class="empty-state"><div class="big">🥢</div><p>Agrega productos</p></div>';
+    countEl.textContent = '0 items'; totalEl.textContent = '$0.00';
+    waitEl.textContent  = '⏱ Tiempo estimado: — min';
+    return;
+  }
+  let total = 0;
+  container.innerHTML = cart.map(item => {
+    const sub = item.unitPrice * item.qty;
+    total += sub;
+    return `<div class="cart-item">
+      <div class="cart-item-emoji">${item.product.emoji}</div>
+      <div class="cart-item-info">
+        <div class="cart-item-name">${item.qty}× ${item.label}</div>
+        ${item.detail ? `<div class="cart-item-detail">${item.detail}</div>` : ''}
+      </div>
+      <div class="cart-item-price">${fmt(sub)}</div>
+      <button class="cart-item-remove" onclick="removeCart(${item.id})">×</button>
+    </div>`;
+  }).join('');
+  countEl.textContent = cart.length + ' item' + (cart.length>1?'s':'');
+  totalEl.textContent = fmt(total);
+  const m = waitTime(cart);
+  waitEl.textContent = `⏱ Tiempo estimado: ${m}–${m+3} min`;
+}
+
+function removeCart(id) { cart = cart.filter(i=>i.id!==id); renderCart(); }
+
+function waitTime(items) {
+  const count = items.reduce((s,i)=>s+i.qty,0);
+  return 5 + Math.floor(count/3)*2;
+}
+
+// ====================== SEND ORDER ======================
+function enviarPedido() {
+  const mesa    = document.getElementById('mesa').value;
+  const cliente = document.getElementById('cliente').value.trim();
+  const notas   = document.getElementById('notas').value.trim();
+  if (!mesa)      { showToast('⚠ Selecciona una mesa', 'error'); return; }
+  if (!cliente)   { showToast('⚠ Ingresa el nombre del cliente', 'error'); return; }
+  if (!cart.length){ showToast('⚠ El carrito está vacío', 'error'); return; }
+
+  const total = cart.reduce((s,i)=>s+i.unitPrice*i.qty, 0);
+  const mins  = waitTime(cart);
+
+  orders.push({
+    id: orderCounter++, date: todayStr(), time: nowStr(),
+    mesa, cliente, notas, items: [...cart],
+    total, waitMin: mins, status: 'pending',
+  });
+
+  cart = [];
+  ['cliente','notas'].forEach(id => document.getElementById(id).value='');
+  document.getElementById('mesa').value='';
+  renderCart(); updateBadge(); renderKitchen(); renderCaja();
+  showToast('✅ Pedido enviado a cocina', 'success');
+  showPage('cocina');
+}
+
+// ====================== KITCHEN ======================
+function renderKitchen() {
+  const grid    = document.getElementById('kitchen-grid');
+  const pending = orders.filter(o=>o.status==='pending');
+  if (!pending.length) {
+    grid.innerHTML = '<div class="empty-state"><div class="big">🍳</div><p>Sin pedidos pendientes</p></div>';
+    return;
+  }
+  grid.innerHTML = pending.map(o => {
+    const itemsHTML = o.items.map(i =>
+      `<div class="ticket-item">
+        <div>
+          <div>${i.qty}× ${i.label}</div>
+          ${i.detail ? `<div class="ticket-item-extra">${i.detail}</div>` : ''}
+        </div>
+        <span>${fmt(i.unitPrice*i.qty)}</span>
+      </div>`
+    ).join('');
+    return `<div class="ticket" id="tk-${o.id}">
+      <div class="ticket-header">
+        <span class="ticket-num">#${String(o.id).padStart(3,'0')}</span>
+        <span class="ticket-meta">🕐 ${o.time} · ~${o.waitMin} min</span>
+      </div>
+      <div class="ticket-body">
+        <div class="ticket-client">👤 ${o.cliente} — ${o.mesa}</div>
+        ${o.notas?`<div style="font-size:11px;color:var(--warn);margin-bottom:6px;font-weight:600;">📝 ${o.notas}</div>`:''}
+        ${itemsHTML}
+        <div class="ticket-total"><span>Total</span><span>${fmt(o.total)}</span></div>
+      </div>
+      <div class="ticket-footer">
+        <button class="btn-served" onclick="serveOrder(${o.id})">✓ Servido</button>
+        <button class="btn-cancel-ticket" onclick="cancelOrder(${o.id})" title="Cancelar">🗑</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function animateTicket(id, type, cb) {
+  const el = document.getElementById('tk-'+id);
+  if (!el) { cb(); return; }
+  el.classList.add('animating-'+type);
+  setTimeout(cb, 850);
+}
+
+function serveOrder(id) {
+  animateTicket(id, 'served', () => {
+    const o = orders.find(x=>x.id===id);
+    if (o) { o.status='served'; o.closedTime=nowStr(); }
+    updateBadge(); renderKitchen(); renderCaja();
+    showToast('🎉 Pedido servido', 'success');
+  });
+}
+
+function cancelOrder(id) {
+  if (!confirm('¿Cancelar este pedido? Pasará al corte de caja como pérdida.')) return;
+  animateTicket(id, 'cancelled', () => {
+    const o = orders.find(x=>x.id===id);
+    if (o) { o.status='cancelled'; o.closedTime=nowStr(); }
+    updateBadge(); renderKitchen(); renderCaja();
+    showToast('❌ Pedido cancelado — registrado en caja', 'error');
+  });
+}
+
+function updateBadge() {
+  const n = orders.filter(o=>o.status==='pending').length;
+  document.getElementById('badge-cocina').textContent = n;
+}
+
+// ====================== CAJA ======================
+function renderCaja() {
+  const served    = orders.filter(o=>o.status==='served');
+  const cancelled = orders.filter(o=>o.status==='cancelled');
+  const totalIng  = served.reduce((s,o)=>s+o.total,0);
+  const totalPerd = cancelled.reduce((s,o)=>s+o.total,0);
+  const promedio  = served.length>0 ? totalIng/served.length : 0;
+
+  document.getElementById('caja-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Pedidos Servidos</div><div class="stat-val">${served.length}</div></div>
+    <div class="stat-card"><div class="stat-label">Cancelados</div><div class="stat-val">${cancelled.length}</div></div>
+    <div class="stat-card"><div class="stat-label">Ticket Promedio</div><div class="stat-val">${fmt(promedio)}</div></div>
+    <div class="stat-card highlight"><div class="stat-label">Total del Día</div><div class="stat-val">${fmt(totalIng)}</div></div>
+    <div class="stat-card danger"><div class="stat-label">Pérdidas</div><div class="stat-val">${fmt(totalPerd)}</div></div>`;
+
+  const tbody = document.getElementById('caja-tbody');
+  // Show ALL non-pending, including cancelled
+  const all = orders.filter(o=>o.status!=='pending');
+  if (!all.length) {
+    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:2.5rem;font-weight:600;">Sin registros aún</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = all.map(o => {
+    const badge   = o.status==='served'
+      ? '<span class="badge-ok">Servido</span>'
+      : '<span class="badge-cancelled-row">Cancelado</span>';
+    const prods   = o.items.map(i=>`${i.qty}×${i.label}`).join(', ');
+    const perdida = o.status==='cancelled'
+      ? `<span style="color:var(--crimson-bright);font-weight:700;font-family:var(--font-mono);">${fmt(o.total)}</span>`
+      : '<span style="color:var(--grey);">—</span>';
+    return `<tr>
+      <td style="font-weight:700;font-family:var(--font-mono);">#${String(o.id).padStart(3,'0')}</td>
+      <td>${o.date}</td>
+      <td style="font-family:var(--font-mono);">${o.time}</td>
+      <td>${o.mesa}</td>
+      <td>${o.cliente}</td>
+      <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${prods}">${prods}</td>
+      <td style="font-weight:700;color:var(--success);font-family:var(--font-mono);">${fmt(o.total)}</td>
+      <td>${perdida}</td>
+      <td>${badge}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ====================== EXCEL ======================
+function exportarExcel() {
+  const all = orders.filter(o=>o.status!=='pending');
+  if (!all.length) { showToast('⚠ Sin pedidos para exportar', 'error'); return; }
+
+  const wb = XLSX.utils.book_new();
+  const served    = all.filter(o=>o.status==='served');
+  const cancelled = all.filter(o=>o.status==='cancelled');
+
+  const summary = [
+    ['TOKKI — CORTE DE CAJA'],
+    ['Fecha:', todayStr()], ['Hora de corte:', nowStr()], [],
+    ['Pedidos servidos:', served.length],
+    ['Pedidos cancelados:', cancelled.length],
+    ['Total ingresos:', served.reduce((s,o)=>s+o.total,0)],
+    ['Total pérdidas:', cancelled.reduce((s,o)=>s+o.total,0)], [],
+    ['#','Fecha','Hora','Mesa','Cliente','Notas','Productos','Total','Pérdida','Estado'],
+    ...all.map(o => [
+      '#'+String(o.id).padStart(3,'0'), o.date, o.time, o.mesa, o.cliente, o.notas||'',
+      o.items.map(i=>`${i.qty}×${i.label} (${i.detail||'—'})`).join(' | '),
+      o.total, o.status==='cancelled'?o.total:0, o.status==='served'?'Servido':'Cancelado'
+    ])
+  ];
+  const ws = XLSX.utils.aoa_to_sheet(summary);
+  ws['!cols'] = [{wch:6},{wch:12},{wch:8},{wch:12},{wch:16},{wch:22},{wch:60},{wch:10},{wch:10},{wch:10}];
+  XLSX.utils.book_append_sheet(wb, ws, 'Corte de Caja');
+
+  // Detalle producto
+  const map = {};
+  served.forEach(o => o.items.forEach(i => {
+    const k = i.label;
+    if (!map[k]) map[k]={qty:0,rev:0};
+    map[k].qty += i.qty; map[k].rev += i.unitPrice*i.qty;
+  }));
+  const ws2 = XLSX.utils.aoa_to_sheet([
+    ['Producto','Cantidad Vendida','Ingresos'],
+    ...Object.entries(map).map(([k,v]) => [k, v.qty, v.rev])
+  ]);
+  ws2['!cols'] = [{wch:40},{wch:18},{wch:12}];
+  XLSX.utils.book_append_sheet(wb, ws2, 'Detalle Productos');
+
+  XLSX.writeFile(wb, `TOKKI_Corte_${todayStr().replace(/\//g,'-')}.xlsx`);
+  showToast('📥 Excel descargado', 'success');
+}
+
+// ====================== RESET ======================
+function resetDia() {
+  if (!confirm('¿Reiniciar todos los registros del día? No se puede deshacer.')) return;
+  orders=[]; cart=[]; orderCounter=1;
+  renderCart(); updateBadge(); renderKitchen(); renderCaja();
+  showToast('🔄 Día reiniciado', 'success');
+}
+
+// ====================== INVENTARIO ======================
+function renderInventario() {
+  const container = document.getElementById('inv-container');
+  let html = '';
+
+  // --- Banderillas (tipo virtual) ---
+  html += `<div class="inv-section-title">🍢 Banderilla</div>
+  <div class="inv-grid">
+    ${[PRODUCTS.find(p=>p.id===100)].map(p => invItem(p.id, p.emoji+' '+p.name, null, 'product')).join('')}
+  </div>`;
+
+  // --- Bebidas ---
+  const bebidas = PRODUCTS.filter(p=>p.cat==='Bebidas');
+  html += `<div class="inv-section-title">🧋 Bebidas</div>
+  <div class="inv-grid">${bebidas.map(p => invItem(p.id, p.emoji+' '+p.name, null, 'product')).join('')}</div>`;
+
+  // --- Ramen ---
+  const ramens = PRODUCTS.filter(p=>p.cat==='Ramen');
+  html += `<div class="inv-section-title">🍜 Ramen</div>
+  <div class="inv-grid">${ramens.map(p => invItem(p.id, p.emoji+' '+p.name, fmt(p.price)+'+', 'product')).join('')}</div>`;
+
+  // --- Aderezos ---
+  html += `<div class="inv-section-title">🧴 Aderezos</div>
+  <div class="inv-grid">${ADEREZOS.map(a => invItem(a.id, a.name, a.price>0?fmt(a.price):'Gratis', 'aderezo')).join('')}</div>`;
+
+  // --- Refrescos ---
+  html += `<div class="inv-section-title">🥤 Refrescos</div>
+  <div class="inv-grid">${REFRESCOS.map(r => invItem(r.id, r.name, fmt(r.price), 'refresco')).join('')}</div>`;
+
+  container.innerHTML = html;
+}
+
+function invItem(id, name, price, type) {
+  const isOn = type==='product' ? inventory[id] : type==='aderezo' ? invAderezos[id] : invRefrescos[id];
+  const fnc  = type==='product'  ? `toggleInvProduct('${id}')`
+             : type==='aderezo'  ? `toggleInvAderezo('${id}')`
+             :                     `toggleInvRefresco('${id}')`;
+  return `<div class="inv-item ${isOn?'':'off'}">
+    <span class="inv-item-name">${name}</span>
+    ${price ? `<span class="inv-item-price">${price}</span>` : ''}
+    <button class="inv-toggle ${isOn?'':'off'}" onclick="${fnc}"></button>
+  </div>`;
+}
+
+function toggleInvProduct(id)  {
+  const nid = parseInt(id)||id;
+  inventory[nid] = !inventory[nid];
+  renderInventario(); renderMenu();
+}
+function toggleInvAderezo(id)  { invAderezos[id]  = !invAderezos[id];  renderInventario(); }
+function toggleInvRefresco(id) { invRefrescos[id] = !invRefrescos[id]; renderInventario(); }
+
+// ====================== NAVIGATION ======================
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  const idx = ['menu','cocina','caja','inventario'].indexOf(id);
+  document.querySelectorAll('.tab-btn')[idx].classList.add('active');
+  if (id==='inventario') renderInventario();
+  if (id==='caja') renderCaja();
+}
+
+// ====================== INIT ======================
+renderCatTabs();
+renderMenu();
+renderCart();
+renderKitchen();
+renderCaja();
+</script>
+</body>
+</html>
